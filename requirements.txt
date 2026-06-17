@@ -1,0 +1,42 @@
+# --- Core DL stack (install torch separately, matched to your CUDA) ---
+# Kaggle T4 already ships torch+cu121. Locally on RTX 5050 (Blackwell, sm_120)
+# you need a cu128+ nightly build:
+#   pip install --pre torch torchvision --index-url https://download.pytorch.org/whl/nightly/cu128
+torch>=2.2.0
+torchvision
+
+# --- Diffusion / model stack ---
+diffusers>=0.27.0
+transformers>=4.38.0
+accelerate>=0.28.0
+safetensors>=0.4.0
+huggingface_hub>=0.21.0
+
+# --- ControlNet edge detectors (HED / scribble) ---
+controlnet_aux>=0.0.7
+
+# --- Data + image processing ---
+datasets>=2.18.0
+Pillow>=10.0.0
+opencv-python-headless>=4.9.0
+numpy>=1.24.0
+
+# --- Captioning (BLIP-2) is pulled via transformers; needs bitsandbytes for 8-bit ---
+bitsandbytes>=0.43.0 ; platform_system == "Linux"
+
+# --- Memory-efficient attention (optional, big VRAM win on training) ---
+# xformers ; install matched to torch/cuda if desired
+
+# --- Experiment tracking ---
+wandb>=0.16.0
+
+# --- Serving ---
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+pydantic>=2.6.0
+
+# --- Config / misc ---
+PyYAML>=6.0
+tqdm>=4.66.0
+requests>=2.31.0

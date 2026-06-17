@@ -1,0 +1,75 @@
+# =============================================================================
+# Training configuration — ControlNet fine-tune on furniture sketches (SD 1.5)
+# Single source of truth for hyperparameters (Diagram 4 + 5).
+# Override any field on the CLI: python -m src.train --max_train_steps 30000
+# =============================================================================
+
+# ---- Models ----------------------------------------------------------------
+base_model: "runwayml/stable-diffusion-v1-5"   # frozen SD 1.5 backbone
+# Init ControlNet from an existing scribble/HED checkpoint (faster convergence
+# than training the control branch from scratch). Set to null to init fresh
+# from the SD UNet encoder instead.
+controlnet_init: "lllyasviel/control_v11p_sd15_scribble"
+revision: null
+
+# ---- Data ------------------------------------------------------------------
+data_root: "data"                 # contains images/, edges/ (conditioning), metadata.jsonl
+image_column: "image"
+conditioning_column: "conditioning"
+caption_column: "text"
+resolution: 512
+center_crop: false
+random_flip: true
+proportion_empty_prompts: 0.1     # CFG dropout: 10% empty captions (Diagram 4)
+
+# ---- Optimization ----------------------------------------------------------
+learning_rate: 1.0e-5
+lr_scheduler: "cosine"            # cosine LR schedule (Diagram 4)
+lr_warmup_steps: 500
+adam_beta1: 0.9
+adam_beta2: 0.999
+adam_weight_decay: 1.0e-2
+adam_epsilon: 1.0e-8
+max_grad_norm: 1.0                # grad clip max_norm=1.0 (Diagram 4)
+
+train_batch_size: 4              # per-device; effective = batch * grad_accum * n_gpu
+gradient_accumulation_steps: 4   # effective batch 16 (Diagram 4: "4 (grad accum x4)")
+max_train_steps: 30000           # 10k–50k range (Diagram 4)
+num_train_epochs: null           # if set, overrides max_train_steps
+
+# ---- Precision / memory ----------------------------------------------------
+mixed_precision: "fp16"          # "fp16" | "bf16" | "no"  (Diagram 4: fp16/bf16)
+gradient_checkpointing: true     # fits 16–24 GB budget (Diagram 4)
+enable_xformers: false           # set true if xformers installed
+set_grads_to_none: true
+allow_tf32: true
+
+# ---- Diffusion / loss ------------------------------------------------------
+noise_scheduler: "ddpm"          # train with DDPM (1000 steps); sample with DDIM/DPM++
+num_train_timesteps: 1000
+snr_gamma: 5.0                   # Min-SNR weighting (Diagram 4: "SNR-weighted loss"); null to disable
+prediction_type: null            # null = inherit from scheduler (epsilon for SD1.5)
+
+# ---- EMA -------------------------------------------------------------------
+use_ema: true
+ema_decay: 0.9999                # Diagram 4
+
+# ---- Checkpoint / logging / validation -------------------------------------
+output_dir: "checkpoints"
+checkpointing_steps: 2000        # Diagram 4
+checkpoints_total_limit: 5
+resume_from_checkpoint: "latest" # "latest" | <path> | null
+validation_steps: 2000           # Diagram 4
+num_validation_images: 4
+validation_prompts:
+  - "oak dining chair, studio lighting, white background"
+  - "walnut coffee table, photorealistic product render"
+  - "grey fabric armchair, soft shadows, neutral background"
+validation_negative_prompt: "blurry, deformed, low quality, watermark, text"
+
+report_to: "wandb"               # "wandb" | "tensorboard" | "none"
+wandb_project: "furniture-controlnet"
+tracker_run_name: null
+logging_steps: 50
+seed: 42
+dataloader_num_workers: 4
